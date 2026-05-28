@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Gateway</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0e27;
+            --bg-darker: #05070e;
+            --surface: #10172a;
+            --surface-light: #1a2f5a;
+            --gemini-primary: #5b7af6;
+            --gemini-accent: #7f9bf9;
+            --groq-primary: #f97316;
+            --groq-accent: #fb923c;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #1e3a8a;
+            --success: #10b981;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, var(--bg-darker) 0%, var(--bg-dark) 100%);
+            color: var(--text-primary);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                    radial-gradient(circle at 20% 50%, rgba(91, 122, 246, 0.08) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.06) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+            animation: gradientShift 15s ease-in-out infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            padding: 24px 40px;
+            border-bottom: 1px solid rgba(91, 122, 246, 0.1);
+            background: rgba(10, 14, 39, 0.6);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--gemini-primary), var(--groq-primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            box-shadow: 0 8px 32px rgba(91, 122, 246, 0.2);
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 40px;
+            overflow-y: auto;
+        }
+
+        .content {
+            width: 100%;
+            max-width: 1000px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+            line-height: 1.1;
+        }
+
+        .hero p {
+            font-size: 16px;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Model Cards Grid */
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 28px;
+        }
+
+        .model-card {
+            position: relative;
+            padding: 32px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(16, 23, 42, 0.4);
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-decoration: none;
+            color: inherit;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .model-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .model-card.gemini::before {
+            background: radial-gradient(circle at 100% 0%, rgba(91, 122, 246, 0.15), transparent 70%);
+        }
+
+        .model-card.groq::before {
+            background: radial-gradient(circle at 100% 0%, rgba(249, 115, 22, 0.15), transparent 70%);
+        }
+
+        .model-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .model-card:hover::before {
+            opacity: 1;
+        }
+
+        .model-header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .model-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            transition: transform 0.3s;
+        }
+
+        .model-card.gemini .model-icon {
+            background: rgba(91, 122, 246, 0.15);
+            border: 2px solid var(--gemini-primary);
+            color: var(--gemini-accent);
+        }
+
+        .model-card.groq .model-icon {
+            background: rgba(249, 115, 22, 0.15);
+            border: 2px solid var(--groq-primary);
+            color: var(--groq-accent);
+        }
+
+        .model-card:hover .model-icon {
+            transform: scale(1.1) rotate(-5deg);
+        }
+
+        .model-badge {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .model-card.gemini .model-badge {
+            background: rgba(91, 122, 246, 0.2);
+            color: var(--gemini-accent);
+            border: 1px solid var(--gemini-primary);
+        }
+
+        .model-card.groq .model-badge {
+            background: rgba(249, 115, 22, 0.2);
+            color: var(--groq-accent);
+            border: 1px solid var(--groq-primary);
+        }
+
+        .model-name {
+            position: relative;
+            z-index: 1;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .model-card.gemini .model-name {
+            color: var(--gemini-accent);
+        }
+
+        .model-card.groq .model-name {
+            color: var(--groq-accent);
+        }
+
+        .model-description {
+            position: relative;
+            z-index: 1;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 24px;
+            flex-grow: 1;
+        }
+
+        .model-features {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .feature-tag {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            transition: all 0.3s;
+        }
+
+        .model-card:hover .feature-tag {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .model-cta {
+            position: relative;
+            z-index: 1;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .model-card.gemini .model-cta {
+            background: var(--gemini-primary);
+            color: white;
+        }
+
+        .model-card.gemini .model-cta:hover {
+            background: var(--gemini-accent);
+            box-shadow: 0 12px 24px rgba(91, 122, 246, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .model-card.groq .model-cta {
+            background: var(--groq-primary);
+            color: white;
+        }
+
+        .model-card.groq .model-cta:hover {
+            background: var(--groq-accent);
+            box-shadow: 0 12px 24px rgba(249, 115, 22, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Footer */
+        footer {
+            padding: 20px 40px;
+            border-top: 1px solid rgba(91, 122, 246, 0.1);
+            background: rgba(10, 14, 39, 0.6);
+            backdrop-filter: blur(10px);
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header {
+                padding: 16px 24px;
+            }
+
+            main {
+                padding: 40px 24px;
+            }
+
+            .hero h1 {
+                font-size: 32px;
+            }
+
+            .models-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .model-card {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="header-left">
+            <div class="logo">⚡</div>
+            <div>
+                <div class="header-title">AI Chat Gateway</div>
+                <div class="header-subtitle">Multi-model inference hub</div>
+            </div>
+        </div>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            <span>All systems online</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="content">
+            <div class="hero">
+                <h1>Choose Your AI</h1>
+                <p>Select a model below to start chatting. Each brings unique strengths to conversation.</p>
+            </div>
+
+            <div class="models-grid">
+                <!-- Gemini Card -->
+                <a href="/gemini" class="model-card gemini">
+                    <div class="model-header">
+                        <div class="model-icon">✨</div>
+                        <div class="model-badge">Google</div>
+                    </div>
+                    <h2 class="model-name">Gemini</h2>
+                    <p class="model-description">
+                        Advanced multimodal reasoning with deep contextual understanding. Perfect for complex analysis and creative tasks.
+                    </p>
+                    <div class="model-features">
+                        <span class="feature-tag">Multimodal</span>
+                        <span class="feature-tag">Advanced</span>
+                        <span class="feature-tag">Fast</span>
+                    </div>
+                    <button class="model-cta">
+                        <span>Start Chat</span>
+                        <span>→</span>
+                    </button>
+                </a>
+
+                <!-- Groq Card -->
+                <a href="/groq" class="model-card groq">
+                    <div class="model-header">
+                        <div class="model-icon">⚡</div>
+                        <div class="model-badge">Groq</div>
+                    </div>
+                    <h2 class="model-name">Groq LPU</h2>
+                    <p class="model-description">
+                        Ultra-fast LPU-accelerated Llama 3.3 70B. Lightning-quick responses with exceptional reasoning capabilities.
+                    </p>
+                    <div class="model-features">
+                        <span class="feature-tag">LPU</span>
+                        <span class="feature-tag">Lightning Fast</span>
+                        <span class="feature-tag">70B</span>
+                    </div>
+                    <button class="model-cta">
+                        <span>Start Chat</span>
+                        <span>→</span>
+                    </button>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>© 2026 AI Chat Gateway • Spring Boot • Java 21</p>
+    </footer>
+</div>
+</body>
+</html>
